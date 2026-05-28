@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Space Runner Game</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    overflow:hidden;
+    background:black;
+}
+
+/* GAME AREA */
+
+.game{
+    position:relative;
+    width:100vw;
+    height:100vh;
+    overflow:hidden;
+    perspective:1200px;
+    background:
+    radial-gradient(circle at center,#111,#000);
+}
+
+/* STARS */
+
+.stars{
+    position:absolute;
+    width:100%;
+    height:100%;
+}
+
+.star{
+    position:absolute;
+    width:3px;
+    height:3px;
+    background:white;
+    border-radius:50%;
+    animation:moveStars linear infinite;
+}
+
+@keyframes moveStars{
+    from{
+        transform:translateZ(0px) translateY(0px);
+        opacity:1;
+    }
+    to{
+        transform:translateZ(800px) translateY(1200px);
+        opacity:0;
+    }
+}
+
+/* PLAYER */
+
+.player{
+    position:absolute;
+    bottom:80px;
+    left:50%;
+    width:90px;
+    height:90px;
+    transform-style:preserve-3d;
+    transform:translateX(-50%);
+    transition:0.1s;
+}
+
+/* SHIP BODY */
+
+.ship{
+    position:relative;
+    width:100%;
+    height:100%;
+    transform-style:preserve-3d;
+    animation:float 2s infinite ease-in-out;
+}
+
+@keyframes float{
+    0%{
+        transform:translateY(0px);
+    }
+    50%{
+        transform:translateY(-10px);
+    }
+    100%{
+        transform:translateY(0px);
+    }
+}
+
+/* 3D SHIP */
+
+.face{
+    position:absolute;
+    background:cyan;
+    border:2px solid white;
+    opacity:0.9;
+}
+
+.front{
+    width:90px;
+    height:90px;
+    transform:translateZ(45px);
+    background:linear-gradient(45deg,cyan,blue);
+}
+
+.back{
+    width:90px;
+    height:90px;
+    transform:rotateY(180deg) translateZ(45px);
+}
+
+.left{
+    width:90px;
+    height:90px;
+    transform:rotateY(-90deg) translateZ(45px);
+}
+
+.right{
+    width:90px;
+    height:90px;
+    transform:rotateY(90deg) translateZ(45px);
+}
+
+.top{
+    width:90px;
+    height:90px;
+    transform:rotateX(90deg) translateZ(45px);
+}
+
+.bottom{
+    width:90px;
+    height:90px;
+    transform:rotateX(-90deg) translateZ(45px);
+}
+
+/* OBSTACLES */
+
+.obstacle{
+    position:absolute;
+    top:-120px;
+    width:80px;
+    height:80px;
+    background:linear-gradient(45deg,red,orange);
+    border-radius:20px;
+    transform-style:preserve-3d;
+    animation:spin 2s linear infinite;
+    box-shadow:0 0 20px red;
+}
+
+@keyframes spin{
+    100%{
+        transform:rotateX(360deg) rotateY(360deg);
+    }
+}
+
+/* SCORE */
+
+.score{
+    position:absolute;
+    top:20px;
+    left:20px;
+    color:white;
+    font-size:30px;
+    z-index:100;
+    text-shadow:0 0 15px cyan;
+}
+
+/* GAME OVER */
+
+.gameOver{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    color:white;
+    text-align:center;
+    display:none;
+    z-index:200;
+}
+
+.gameOver h1{
+    font-size:70px;
+    color:red;
+    text-shadow:0 0 25px red;
+}
+
+.gameOver button{
+    margin-top:20px;
+    padding:15px 40px;
+    border:none;
+    background:cyan;
+    color:black;
+    font-size:20px;
+    border-radius:40px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+/* MOBILE */
+
+@media(max-width:600px){
+
+.score{
+    font-size:22px;
+}
+
+.gameOver h1{
+    font-size:45px;
+}
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="game" id="game">
+
+    <div class="stars" id="stars"></div>
+
+    <div class="score">
+        SCORE : <span id="score">0</span>
+    </div>
+
+    <!-- PLAYER -->
+
+    <div class="player" id="player">
+
+        <div class="ship">
+
+            <div class="face front"></div>
+            <div class="face back"></div>
+            <div class="face left"></div>
+            <div class="face right"></div>
+            <div class="face top"></div>
+            <div class="face bottom"></div>
+
+        </div>
+
+    </div>
+
+    <!-- GAME OVER -->
+
+    <div class="gameOver" id="gameOver">
+
+        <h1>GAME OVER</h1>
+
+        <button onclick="location.reload()">
+            PLAY AGAIN
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+/* ================= VARIABLES ================= */
+
+const player = document.getElementById("player");
+const game = document.getElementById("game");
+const scoreText = document.getElementById("score");
+const gameOver = document.getElementById("gameOver");
+
+let playerX = window.innerWidth / 2;
+let score = 0;
+let playing = true;
+
+/* ================= PLAYER CONTROL ================= */
+
+document.addEventListener("mousemove",(e)=>{
+
+    if(!playing) return;
+
+    playerX = e.pageX;
+
+    if(playerX < 50) playerX = 50;
+    if(playerX > window.innerWidth - 50)
+        playerX = window.innerWidth - 50;
+
+    player.style.left = playerX + "px";
+
+});
+
+/* TOUCH CONTROL */
+
+document.addEventListener("touchmove",(e)=>{
+
+    playerX = e.touches[0].clientX;
+
+    player.style.left = playerX + "px";
+
+});
+
+/* ================= STARS ================= */
+
+const stars = document.getElementById("stars");
+
+for(let i=0;i<250;i++){
+
+    let star = document.createElement("div");
+
+    star.classList.add("star");
+
+    let size = Math.random()*4;
+
+    star.style.width = size+"px";
+    star.style.height = size+"px";
+
+    star.style.left = Math.random()*window.innerWidth+"px";
+    star.style.top = Math.random()*window.innerHeight+"px";
+
+    star.style.animationDuration =
+    (Math.random()*5+3)+"s";
+
+    stars.appendChild(star);
+
+}
+
+/* ================= OBSTACLES ================= */
+
+function createObstacle(){
+
+    if(!playing) return;
+
+    const obstacle = document.createElement("div");
+
+    obstacle.classList.add("obstacle");
+
+    let x = Math.random() * (window.innerWidth - 100);
+
+    obstacle.style.left = x + "px";
+
+    game.appendChild(obstacle);
+
+    let topPos = -100;
+
+    const fall = setInterval(()=>{
+
+        if(!playing){
+
+            clearInterval(fall);
+
+        }
+
+        topPos += 8;
+
+        obstacle.style.top = topPos + "px";
+
+        /* COLLISION */
+
+        let playerRect =
+        player.getBoundingClientRect();
+
+        let obsRect =
+        obstacle.getBoundingClientRect();
+
+        if(
+            playerRect.left < obsRect.right &&
+            playerRect.right > obsRect.left &&
+            playerRect.top < obsRect.bottom &&
+            playerRect.bottom > obsRect.top
+        ){
+
+            playing = false;
+
+            gameOver.style.display = "block";
+
+        }
+
+        /* REMOVE */
+
+        if(topPos > window.innerHeight){
+
+            obstacle.remove();
+
+            clearInterval(fall);
+
+            score++;
+
+            scoreText.innerHTML = score;
+
+        }
+
+    },20);
+
+}
+
+/* ================= START GAME ================= */
+
+setInterval(createObstacle,1200);
+
+</script>
+
+</body>
+</html>
